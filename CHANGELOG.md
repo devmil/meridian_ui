@@ -15,6 +15,13 @@
 
 **Fixed**
 
+- QML `MeridianDialog` gives the dialog body focus when it opens, unless its
+  content already took focus. Return and Escape reach a dialog only while focus
+  is inside it, so a dialog opened from a menu or a button ignored Return until
+  something in it was clicked.
+- QML `MeridianButton`: a `success` state left set no longer keeps a disabled
+  button looking enabled. A commit button that had just succeeded stayed in its
+  enabled colours although nothing was left to commit.
 - QML `MeridianTabStrip` scrolls a tab that becomes active into view when the
   tabs are wider than the strip. A tab opened past the right edge stayed
   hidden, with nothing showing that the strip scrolls.

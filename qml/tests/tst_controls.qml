@@ -352,6 +352,20 @@ TestCase {
         compare(finished.count, 1)
     }
 
+    function test_button_success_left_set_does_not_look_enabled() {
+        const button = createTemporaryObject(buttonComponent, host,
+                                             { variant: MeridianButton.Primary, enabled: false })
+        verify(Qt.colorEqual(button.fillColor, Theme.colors.accentSoft))
+        const finished = spy(button, "successFinished")
+        button.success = true
+        verify(button.active)
+        finished.wait(Motion.hold + 1000)
+        verify(button.success)
+        verify(!button.active)
+        verify(Qt.colorEqual(button.fillColor, Theme.colors.accentSoft))
+        verify(Qt.colorEqual(button.inkColor, Theme.colors.inkMuted))
+    }
+
     function test_icon_button_names_itself_and_toggles_look() {
         const button = createTemporaryObject(iconButtonComponent, host)
         compare(button.Accessible.name, "Search")

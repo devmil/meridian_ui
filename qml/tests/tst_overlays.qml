@@ -61,6 +61,15 @@ Item {
         }
     }
     Component {
+        id: focusedFieldDialogComponent
+        MeridianDialog {
+            id: focusedFieldDialog
+            title: "Rename notebook"
+            MeridianTextField { id: focusedField; objectName: "focusedField"; width: 200; Accessible.name: "Name" }
+            onOpened: focusedField.forceActiveFocus()
+        }
+    }
+    Component {
         id: surfaceComponent
         MeridianDialogSurface {
             label: "Review"
@@ -195,7 +204,7 @@ Item {
             const submitted = spy(dialog, "submitted")
             dialog.open()
             tryVerify(() => dialog.opened)
-            dialog.contentItem.forceActiveFocus()
+            // Enter submits without any focus set by hand.
             keyClick(Qt.Key_Return)
             compare(submitted.count, 1)
             dialog.submitDisabled = true
@@ -204,6 +213,27 @@ Item {
             compare(dialog.rejectCount, 1)
             keyClick(Qt.Key_Escape)
             tryVerify(() => !dialog.visible)
+        }
+
+        function test_dialog_enter_submits_with_a_focused_field() {
+            const dialog = createTemporaryObject(dialogComponent, host)
+            const submitted = spy(dialog, "submitted")
+            dialog.open()
+            tryVerify(() => dialog.opened)
+            const field = findChild(dialog.contentItem, "nameField")
+            field.forceActiveFocus()
+            keyClick("a")
+            keyClick(Qt.Key_Return)
+            compare(submitted.count, 1)
+            verify(field.activeFocus)
+        }
+
+        function test_dialog_keeps_the_focus_its_content_takes() {
+            const dialog = createTemporaryObject(focusedFieldDialogComponent, host)
+            dialog.open()
+            tryVerify(() => dialog.opened)
+            const field = findChild(dialog.contentItem, "focusedField")
+            tryVerify(() => field.activeFocus)
         }
 
         function test_dialog_surface_fills_the_window_and_closes_on_escape() {
