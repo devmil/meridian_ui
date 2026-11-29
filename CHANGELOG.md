@@ -15,6 +15,10 @@
 
 **Fixed**
 
+- QML `MeridianCheckbox` and `MeridianRadio` now separate the indicator from
+  its label by `Theme.space.s4` (matching `MeridianSwitch` and Flutter's
+  `_ToggleRow`) instead of `Metrics.checkboxLabelOffset` (1 px), and omit that
+  trailing gap when no label or description is set.
 - QML `MeridianDialog` gives the dialog body focus when it opens, unless its
   content already took focus. Return and Escape reach a dialog only while focus
   is inside it, so a dialog opened from a menu or a button ignored Return until

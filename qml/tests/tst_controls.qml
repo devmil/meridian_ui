@@ -223,6 +223,29 @@ TestCase {
         compare(bar.searchField.width, 150)
     }
 
+    Component {
+        id: checkboxesComponent
+        Column {
+            property alias labeled: labeled
+            property alias bare: bare
+            MeridianCheckbox { id: labeled; text: "Prune deleted branches"; description: "Keeps the list tidy" }
+            MeridianCheckbox { id: bare }
+        }
+    }
+
+    function test_checkbox_and_radio_label_spacing() {
+        const boxes = createTemporaryObject(checkboxesComponent, host)
+        const radios = createTemporaryObject(radiosComponent, host)
+        compare(boxes.labeled.spacing, Theme.space.s4)
+        compare(boxes.labeled.leftPadding, Metrics.checkboxSize + Theme.space.s4)
+        compare(boxes.labeled.contentItem.x - (boxes.labeled.indicator.x + boxes.labeled.indicator.width), Theme.space.s4)
+        compare(boxes.bare.leftPadding, Metrics.checkboxSize)
+        compare(boxes.bare.implicitWidth, Metrics.checkboxSize)
+        compare(radios.first.spacing, Theme.space.s4)
+        compare(radios.first.leftPadding, Metrics.checkboxSize + Theme.space.s4)
+        compare(radios.first.contentItem.x - (radios.first.indicator.x + radios.first.indicator.width), Theme.space.s4)
+    }
+
     function test_radios_in_one_parent_are_exclusive() {
         const group = createTemporaryObject(radiosComponent, host)
         verify(group.first.checked)
