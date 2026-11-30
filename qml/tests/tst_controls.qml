@@ -639,6 +639,25 @@ TestCase {
         compare(menu.actions(), ["selectAll"])
     }
 
+    function test_text_menu_builds_its_menu_on_first_open() {
+        const label = createTemporaryObject(textMenuSelectableComponent, testCase)
+        const menu = textMenuOf(label)
+        compare(menu.menu, null, "no menu before it is needed")
+        verify(!menu.opened)
+        menu.open(4, 4)
+        verify(menu.menu !== null, "opening builds the menu")
+        const built = menu.menu
+        tryCompare(menu, "opened", true)
+        compare(built.count, 1, "read-only, nothing selected: Select All")
+        built.close()
+        tryCompare(menu, "opened", false)
+        label.selectAll()
+        menu.open(4, 4)
+        compare(menu.menu, built, "the menu is built once")
+        compare(built.count, 1, "the items follow what applies now")
+        built.close()
+    }
+
     function test_key_filter_sees_keys_first() {
         const field = createTemporaryObject(textMenuFieldComponent, testCase)
         const seen = []

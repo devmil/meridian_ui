@@ -97,7 +97,7 @@ style a stock Qt Quick Controls control in an app: add or extend a primitive her
 | `MeridianDropZone` | DropZone | Idle/Active/Invalid; marching dashes; also a browse button |
 | `MeridianDatePicker` | DatePicker | Locale-aware weeks; one tab stop with arrow, Page and Home/End keys; range limits |
 | `MeridianSettingsRow` | SettingsRow | 200px label column; stacks below 520px and at touch density |
-| `MeridianSurface`, `MeridianIcon`, `MeridianText`, `MeridianFocusRing`, `MeridianShadow` | — | Building blocks for app components. `MeridianText.tabular` gives tabular figures without replacing the role's font |
+| `MeridianSurface`, `MeridianIcon`, `MeridianText`, `MeridianFocusRing`, `MeridianShadow` | — | Building blocks for app components. `MeridianText.tabular` gives tabular figures without replacing the role's font. Qt never frees a destroyed `RectangularShadow`, so a blurred `MeridianShadow` (and every `MeridianSurface`) belongs on long-lived items; build menus and popups on first use, not in each row of a list that is rebuilt |
 
 Domain components (a mail row, a recipient field) belong in the app, built
 from these primitives and the tokens.

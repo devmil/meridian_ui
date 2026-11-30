@@ -15,6 +15,12 @@
 
 **Fixed**
 
+- QML `MeridianTextMenu` builds its menu the first time it opens instead of
+  with every text control. A menu's surface holds a `RectangularShadow`, whose
+  internal `ShaderEffect` Qt never frees, so each destroyed
+  `MeridianSelectableText`, `MeridianTextField` or `MeridianTextArea` leaked
+  one; a `MeridianPropertyList` rebuilt for each new value leaked several per
+  change. `MeridianShadow` and the QML guideline say where shadows belong.
 - QML `MeridianCheckbox` and `MeridianRadio` now separate the indicator from
   its label by `Theme.space.s4` (matching `MeridianSwitch` and Flutter's
   `_ToggleRow`) instead of `Metrics.checkboxLabelOffset` (1 px), and omit that
