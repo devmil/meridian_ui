@@ -400,6 +400,6 @@ impl SpellChecker for LinuxSpellChecker {
         };
         guard
             .as_ref()
-            .map_or_default(|state| state.available_languages.clone())
+            .map_or_else(Vec::new, |state| state.available_languages.clone())
     }
 }
