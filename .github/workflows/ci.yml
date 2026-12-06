@@ -27,6 +27,15 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y libxkbcommon0 libegl1
           QT_HOST_BINS="$QT_ROOT_DIR/bin" tool/verify_qml.sh
+  spellcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test and lint meridian_spellcheck
+        run: |
+          cargo test --manifest-path packages/meridian_spellcheck/Cargo.toml
+          cargo clippy --manifest-path packages/meridian_spellcheck/Cargo.toml --all-targets -- -D warnings
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 30

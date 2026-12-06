@@ -8,3 +8,5 @@ example/build/
 __pycache__/
 webfront/widgetbook/
 .DS_Store
+packages/meridian_spellcheck/target/
+packages/meridian_spellcheck/Cargo.lock
