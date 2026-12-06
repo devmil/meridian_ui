@@ -66,11 +66,15 @@ Item {
     /// The tab width of the last layout.
     property real tabWidth: Metrics.tabLabelMaxWidth
     property real _total: 0
+    /// Uncompressed width of the live entries (at `tabLabelMaxWidth`), independent
+    /// of the current `width` or drag positions so `width: Math.min(implicitWidth, max)`
+    /// cannot feed back and ratchet tabs narrower.
+    property real _natural: 0
     property var _renamingTab: null
     property var _renamingGroup: null
 
     implicitHeight: Metrics.tabStripHeight
-    implicitWidth: _total
+    implicitWidth: _natural
     Accessible.role: Accessible.PageTabList
 
     /// Edits `id`'s name in place.
@@ -104,12 +108,13 @@ Item {
     property var _lastTap: null
     property var _tabsById: ({})
     property var _groupsById: ({})
-    readonly property bool _animate: _built && !Motion.reduced
+    property bool _layoutAnimated: true
+    readonly property bool _animate: _built && !Motion.reduced && _layoutAnimated
 
     onTabsChanged: _tabsUpdated()
     onGroupsChanged: _relayout()
     onActiveTabChanged: _relayout(true)
-    onWidthChanged: _relayout()
+    onWidthChanged: _relayout(false, false)
     Component.onCompleted: {
         _tabsUpdated()
         _built = true
@@ -329,13 +334,28 @@ Item {
     }
 
     property bool _activeMoved: false
-    function _relayout(activeChanged) {
+    property bool _pendingAnimate: false
+    property bool _relayoutScheduled: false
+    function _relayout(activeChanged, animated) {
         if (activeChanged === true)
             _activeMoved = true
-        Qt.callLater(_layout)
+        if (animated !== false)
+            _pendingAnimate = true
+        _relayoutScheduled = true
+        Qt.callLater(_flushRelayout)
     }
 
-    function _layout() {
+    function _flushRelayout() {
+        if (!_relayoutScheduled)
+            return
+        _relayoutScheduled = false
+        const animated = _pendingAnimate
+        _pendingAnimate = false
+        _layout(animated)
+    }
+
+    function _layout(animated) {
+        _layoutAnimated = animated !== false
         const byId = {}
         for (const tab of tabs)
             byId[tab.id] = tab
@@ -359,7 +379,9 @@ Item {
             }
         }
         const gaps = Math.max(0, shownTabs + chips - 1) * gap
-        const available = width > 0 ? width : shownTabs * Metrics.tabLabelMaxWidth + chipsWidth + gaps
+        const natural = shownTabs * Metrics.tabLabelMaxWidth + chipsWidth + gaps
+        _natural = natural
+        const available = width > 0 ? width : natural
         tabWidth = shownTabs === 0 ? Metrics.tabLabelMaxWidth
             : Math.max(Metrics.tabPillMinWidth, Math.min(Metrics.tabLabelMaxWidth, (available - chipsWidth - gaps) / shownTabs))
 
@@ -441,10 +463,26 @@ Item {
             indicator.targetX = activeTarget.x
             indicator.targetW = activeTarget.w
             indicator.shown = true
+            // A tab that just became active scrolls into view; one the person scrolled away
+            // from while it stayed active does not jump back on a relayout.
+            if (_activeMoved && !activeTarget.lifted)
+                _reveal(activeTarget.x, activeTarget.w)
         } else {
             indicator.shown = false
         }
         _activeMoved = false
+        _layoutAnimated = true
+    }
+
+    /// Scrolls the strip so the span from `x` with width `w` is shown whole.
+    function _reveal(x, w) {
+        if (flick.width <= 0)
+            return
+        const end = Math.max(0, _total - flick.width)
+        if (x < flick.contentX)
+            flick.contentX = Math.max(0, Math.min(end, x))
+        else if (x + w > flick.contentX + flick.width)
+            flick.contentX = Math.max(0, Math.min(end, x + w - flick.width))
     }
 
     function _apply(targets, spans) {
@@ -664,6 +702,7 @@ Item {
 
     Flickable {
         id: flick
+        objectName: "tabStripFlick"
         anchors.fill: parent
         contentWidth: root._total
         contentHeight: height

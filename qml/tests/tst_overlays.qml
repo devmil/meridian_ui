@@ -73,6 +73,15 @@ Item {
         }
     }
     Component {
+        id: focusedFieldDialogComponent
+        MeridianDialog {
+            id: focusedFieldDialog
+            title: "Rename notebook"
+            MeridianTextField { id: focusedField; objectName: "focusedField"; width: 200; Accessible.name: "Name" }
+            onOpened: focusedField.forceActiveFocus()
+        }
+    }
+    Component {
         id: surfaceComponent
         MeridianDialogSurface {
             label: "Review"
@@ -225,7 +234,7 @@ Item {
             const submitted = spy(dialog, "submitted")
             dialog.open()
             tryVerify(() => dialog.opened)
-            dialog.contentItem.forceActiveFocus()
+            // Enter submits without any focus set by hand.
             keyClick(Qt.Key_Return)
             compare(submitted.count, 1)
             dialog.submitDisabled = true
@@ -234,6 +243,27 @@ Item {
             compare(dialog.rejectCount, 1)
             keyClick(Qt.Key_Escape)
             tryVerify(() => !dialog.visible)
+        }
+
+        function test_dialog_enter_submits_with_a_focused_field() {
+            const dialog = createTemporaryObject(dialogComponent, host)
+            const submitted = spy(dialog, "submitted")
+            dialog.open()
+            tryVerify(() => dialog.opened)
+            const field = findChild(dialog.contentItem, "nameField")
+            field.forceActiveFocus()
+            keyClick("a")
+            keyClick(Qt.Key_Return)
+            compare(submitted.count, 1)
+            verify(field.activeFocus)
+        }
+
+        function test_dialog_keeps_the_focus_its_content_takes() {
+            const dialog = createTemporaryObject(focusedFieldDialogComponent, host)
+            dialog.open()
+            tryVerify(() => dialog.opened)
+            const field = findChild(dialog.contentItem, "focusedField")
+            tryVerify(() => field.activeFocus)
         }
 
         function test_dialog_surface_fills_the_window_and_closes_on_escape() {
@@ -319,9 +349,14 @@ Item {
             tryVerify(() => menu.opened)
             const first = menu.itemAt(0)
             const inside = first.mapToItem(host, first.width / 2, first.height / 2)
-            // Hover reaches the scene once per frame: wait for each position.
-            mouseMove(host, inside.x, inside.y)
-            tryVerify(() => first.hovered)
+            // Hover reaches the scene once per frame, and a pointer that only
+            // arrives with the move may need another event at the same place
+            // (Qt 6.11): repeat the resting position, which never arms the menu.
+            for (let attempt = 0; attempt < 50 && !first.hovered; ++attempt) {
+                mouseMove(host, inside.x, inside.y)
+                wait(20)
+            }
+            verify(first.hovered, "the pointer rests on the first row")
             wait(50)
             verify(!first.highlightedRow, "highlighted before the pointer moved")
             mouseMove(host, inside.x + 8, inside.y)

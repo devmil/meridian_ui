@@ -98,6 +98,13 @@ TestCase {
         id: bannerComponent
         MeridianBanner { width: 400; message: "Sync paused."; tone: MeridianBanner.Attention; dismissible: true; dismissLabel: "Dismiss" }
     }
+    Component {
+        id: illustratedEmptyComponent
+        MeridianEmptyState {
+            width: 400; height: 300; title: "Moved"; iconName: "inbox"
+            illustration: Component { Rectangle { objectName: "art"; implicitWidth: 160; implicitHeight: 90; color: "red" } }
+        }
+    }
     Component { id: spyComponent; SignalSpy {} }
     Component {
         id: pickerComponent
@@ -233,6 +240,29 @@ TestCase {
         compare(bar.searchField.width, 150)
     }
 
+    Component {
+        id: checkboxesComponent
+        Column {
+            property alias labeled: labeled
+            property alias bare: bare
+            MeridianCheckbox { id: labeled; text: "Prune deleted branches"; description: "Keeps the list tidy" }
+            MeridianCheckbox { id: bare }
+        }
+    }
+
+    function test_checkbox_and_radio_label_spacing() {
+        const boxes = createTemporaryObject(checkboxesComponent, host)
+        const radios = createTemporaryObject(radiosComponent, host)
+        compare(boxes.labeled.spacing, Theme.space.s4)
+        compare(boxes.labeled.leftPadding, Metrics.checkboxSize + Theme.space.s4)
+        compare(boxes.labeled.contentItem.x - (boxes.labeled.indicator.x + boxes.labeled.indicator.width), Theme.space.s4)
+        compare(boxes.bare.leftPadding, Metrics.checkboxSize)
+        compare(boxes.bare.implicitWidth, Metrics.checkboxSize)
+        compare(radios.first.spacing, Theme.space.s4)
+        compare(radios.first.leftPadding, Metrics.checkboxSize + Theme.space.s4)
+        compare(radios.first.contentItem.x - (radios.first.indicator.x + radios.first.indicator.width), Theme.space.s4)
+    }
+
     function test_radios_in_one_parent_are_exclusive() {
         const group = createTemporaryObject(radiosComponent, host)
         verify(group.first.checked)
@@ -360,6 +390,20 @@ TestCase {
         button.success = true
         finished.wait(Motion.hold + 1000)
         compare(finished.count, 1)
+    }
+
+    function test_button_success_left_set_does_not_look_enabled() {
+        const button = createTemporaryObject(buttonComponent, host,
+                                             { variant: MeridianButton.Primary, enabled: false })
+        verify(Qt.colorEqual(button.fillColor, Theme.colors.accentSoft))
+        const finished = spy(button, "successFinished")
+        button.success = true
+        verify(button.active)
+        finished.wait(Motion.hold + 1000)
+        verify(button.success)
+        verify(!button.active)
+        verify(Qt.colorEqual(button.fillColor, Theme.colors.accentSoft))
+        verify(Qt.colorEqual(button.inkColor, Theme.colors.inkMuted))
     }
 
     function test_icon_button_names_itself_and_toggles_look() {
@@ -495,6 +539,23 @@ TestCase {
         verify(bar.indeterminate)
     }
 
+    function test_progress_bar_follows_its_width_without_animating() {
+        const previous = Theme.reducedMotion
+        Theme.reducedMotion = false
+        const bar = createTemporaryObject(progressComponent, host, { value: 0.5 })
+        const fill = findChild(bar, "progressFill")
+        tryCompare(fill, "width", 100, 2000)
+        // A resized bar (a window resize) shows the new fill at once: animating it would
+        // keep frames coming for the whole resize.
+        bar.width = 300
+        compare(fill.width, 150)
+        // A new value still animates towards its fill.
+        bar.value = 1
+        verify(fill.width < 300)
+        tryCompare(fill, "width", 300, 2000)
+        Theme.reducedMotion = previous
+    }
+
     function test_empty_state_reaches_terminal_opacity_with_reduced_motion() {
         const state = createTemporaryObject(emptyComponent, host)
         const column = state.children[0]
@@ -503,6 +564,30 @@ TestCase {
             if (part.visible)
                 tryCompare(part, "opacity", 1, 1000)
         }
+    }
+
+    function test_empty_state_shows_an_illustration_in_place_of_its_icon() {
+        const state = createTemporaryObject(illustratedEmptyComponent, host)
+        const art = findChild(state, "art")
+        verify(art !== null && art.visible)
+        const holder = state.children[0].children[0]
+        compare(holder.height, 90, "the art takes its own height")
+        for (const icon of findChildrenOfType(state, "MeridianIcon"))
+            verify(!icon.visible, "no icon beside the art")
+        state.progress = true
+        tryVerify(() => findChild(state, "art") === null, 1000, "loading shows the spinner")
+    }
+    function findChildrenOfType(item, name) {
+        const found = []
+        const visit = node => {
+            for (const child of node.children) {
+                if (String(child).startsWith(name))
+                    found.push(child)
+                visit(child)
+            }
+        }
+        visit(item)
+        return found
     }
 
     function test_empty_state_reaches_terminal_opacity_with_motion() {
@@ -569,6 +654,25 @@ TestCase {
         compare(menu.actions(), ["copy"])
         label.deselect()
         compare(menu.actions(), ["selectAll"])
+    }
+
+    function test_text_menu_builds_its_menu_on_first_open() {
+        const label = createTemporaryObject(textMenuSelectableComponent, testCase)
+        const menu = textMenuOf(label)
+        compare(menu.menu, null, "no menu before it is needed")
+        verify(!menu.opened)
+        menu.open(4, 4)
+        verify(menu.menu !== null, "opening builds the menu")
+        const built = menu.menu
+        tryCompare(menu, "opened", true)
+        compare(built.count, 1, "read-only, nothing selected: Select All")
+        built.close()
+        tryCompare(menu, "opened", false)
+        label.selectAll()
+        menu.open(4, 4)
+        compare(menu.menu, built, "the menu is built once")
+        compare(built.count, 1, "the items follow what applies now")
+        built.close()
     }
 
     function test_key_filter_sees_keys_first() {
