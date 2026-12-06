@@ -53,6 +53,18 @@ Item {
     }
     Component { id: toastHostComponent; MeridianToastHost { anchors.fill: parent } }
     Component {
+        id: popoverTriggerComponent
+        Item {
+            width: 40
+            height: 30
+            property alias popover: popover
+            MeridianPopover {
+                id: popover
+                Item { implicitWidth: 200; implicitHeight: 240 }
+            }
+        }
+    }
+    Component {
         id: dialogComponent
         MeridianDialog {
             title: "Rename notebook"
@@ -124,6 +136,24 @@ Item {
             panel.shown = false
             tryCompare(hidden, "count", 1)
             compare(panel.opacity, 0)
+        }
+
+        function test_popover_opens_below_or_above_and_stays_in_the_window() {
+            const top = createTemporaryObject(popoverTriggerComponent, host, { x: 860, y: 20 })
+            top.popover.open()
+            tryCompare(top.popover, "opened", true)
+            verify(!top.popover.above)
+            verify(top.popover.y > top.height)
+            const shown = top.popover.background.mapToItem(null, 0, 0)
+            verify(shown.x + top.popover.width <= host.width, "right edge " + (shown.x + top.popover.width))
+            top.popover.close()
+
+            const bottom = createTemporaryObject(popoverTriggerComponent, host, { x: 20, y: 650 })
+            bottom.popover.open()
+            tryCompare(bottom.popover, "opened", true)
+            verify(bottom.popover.above)
+            verify(bottom.popover.y + bottom.popover.height <= 0)
+            bottom.popover.close()
         }
 
         function test_busy_overlay_blocks_at_once_and_shows_after_the_delay() {
