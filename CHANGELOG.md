@@ -1,5 +1,70 @@
 # Changelog
 
+## 2.2.2 - 2026-12-06
+
+**Fixed**
+
+- `MeridianPopover` (QML) opens above its trigger when there is no room
+  below it, grows from the edge next to the trigger and keeps a
+  `space-2` margin to the window, so a popover from a bottom toolbar stays
+  inside the window. `above` reports the chosen side.
+- `MeridianToolbarButton` (QML) centres its icon and label in the button
+  instead of letting the top padding push them up, and can leave the selected
+  fill to a shared `MeridianSelectionGlide`.
+- `MeridianSegmented` (QML) dims its segments when disabled.
+- `MeridianSettingsRow` (QML) takes `controlsWidth`, stacks its controls
+  under the label in a narrow row and dims the label when disabled.
+
+## 2.2.1 - 2026-11-24
+
+**Changed**
+
+- QML live loops (`MeridianSpinner`, indeterminate `MeridianProgressBar`,
+  live `MeridianStatusDot`, looping `MeridianPulse`, `MeridianIconButton`
+  spin) hold still while the application is inactive, following the new
+  `Motion.loopsActive`, so an unfocused or hidden window renders no frames
+  at rest. They continue when the application is active again.
+
+## 2.2.0 - 2026-11-23
+
+**Added**
+
+- `MeridianRemovingRow`, `MeridianLift`, `MeridianStroke`,
+  `MeridianStrokeIcon`, `MeridianSelectionGlide` and `MeridianTravel` (QML),
+  Flutter's leaving row (fade, collapse, `removed`; `start()` from
+  `ListView.onRemove`), drag lift (`lift-scale`, `shadow-float`,
+  `spring-gentle`), progressive strokes on `ShapePath.trim`, the list
+  selection bar that springs between rows and crossfades long jumps, and the
+  snapshot flight between two places of one item.
+- `MeridianListRow.selectionGlided` (QML) paints the selected fill clear
+  under a `MeridianSelectionGlide`.
+- `MeridianAttention`, `MeridianShake`, `MeridianRollingNumber` and
+  `MeridianResize` (QML), Flutter's tint that fades back over
+  `motion-attention` (once per memory key and trigger), the field and
+  surface shakes, the digit-by-digit rolling number with its pop on
+  increase, and the size that follows its content over `motion-layout`.
+- `MeridianEntrance` and `MeridianMotionMemory` (QML), Flutter's one-time
+  entrance: a keyed item fades and rises `rise-content` over `motion-select`
+  the first time its key appears, staggered by `order` and after `delay`;
+  the memory keeps seen keys for the session, so recycled rows and
+  re-created views show their content at rest. Off under reduce motion.
+- `MeridianTextField` and `MeridianTextArea` (QML) gain `keyFilter`, which
+  sees every key press first, for suggestion lists under the caret.
+- `MeridianDialogSurface` (QML), Flutter's custom-layout dialog surface:
+  the dialog's scrim, surface, entrance and Escape without a title or
+  footer; `fillWindow` fills the window for workflows.
+- `MeridianTextMenu` (QML), Flutter's native text menu: every
+  `MeridianTextField`, `MeridianTextArea` and `MeridianSelectableText` now
+  offers Cut, Copy, Paste and Select All, each only when it applies, in the
+  platform's own menu on a secondary click, the Menu key or Shift+F10.
+  Password fields never offer Cut or Copy; read-only text offers Copy and
+  Select All. `Theme.textMenuLabels` localizes the labels.
+
+**Fixed**
+
+- `MeridianReveal` (QML) fades and collapses again instead of hiding at once:
+  its animated values no longer start as bindings that jumped to the end.
+
 ## 2.1.0 - 2026-11-22
 
 **Added**
