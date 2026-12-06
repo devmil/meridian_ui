@@ -15,6 +15,10 @@ TestCase {
     when: windowShown
 
     Component {
+        id: toolbarButtonComponent
+        MeridianToolbarButton { text: "Arrow"; iconName: "arrow-up-right"; selected: true }
+    }
+    Component {
         id: radiosComponent
         Column {
             property alias first: first
@@ -118,6 +122,19 @@ TestCase {
 
     function spy(target, signal) {
         return createTemporaryObject(spyComponent, testCase, { target: target, signalName: signal })
+    }
+
+    function test_toolbar_button_centres_its_icon() {
+        for (const showLabel of [false, true]) {
+            const button = createTemporaryObject(toolbarButtonComponent, host, {showLabel: showLabel})
+            waitForRendering(button)
+            const glyph = findChild(button, "toolbarGlyph")
+            const column = glyph.parent
+            const top = column.mapToItem(button, 0, 0).y
+            fuzzyCompare(top + column.height / 2, button.height / 2, 1)
+            if (!showLabel)
+                fuzzyCompare(glyph.mapToItem(button, 0, 0).y + glyph.height / 2, button.height / 2, 1)
+        }
     }
 
     function test_color_picker_edits_by_hex_slider_wheel_and_restore() {

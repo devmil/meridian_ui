@@ -70,26 +70,34 @@ Item {
                                : (root.disabledReason.length > 0 ? root.disabledReason : root.tooltip.length > 0 ? root.tooltip : root.text)
         }
 
-        contentItem: Column {
-            id: content
-            spacing: Metrics.toolbarLabelGap
-            topPadding: (face.height - implicitHeight) / 2
-            MeridianIcon {
-                id: glyph
-                anchors.horizontalCenter: parent.horizontalCenter
-                name: root.iconName
-                iconSize: MeridianIcon.Toolbar
-                color: root.enabled ? Theme.colors.ink : Theme.colors.inkFaint
-                rotation: nudger.angle
-                transform: Translate { id: shift; x: nudger.xOffset; y: nudger.yOffset }
-            }
-            MeridianText {
-                visible: root.showLabel
-                anchors.horizontalCenter: parent.horizontalCenter
-                role: MeridianText.Caption
-                text: root.text.replace("…", "")
-                color: !root.enabled ? Theme.colors.inkFaint
-                     : face.hovered || face.down ? Theme.colors.ink : Theme.colors.inkMuted
+        // Centred in the face. (A Column's implicitHeight includes its own
+        // topPadding, so padding it by the leftover height feeds back and
+        // left the icon above the centre of the selected fill.)
+        contentItem: Item {
+            implicitWidth: content.implicitWidth
+            implicitHeight: content.implicitHeight
+            Column {
+                id: content
+                anchors.centerIn: parent
+                spacing: Metrics.toolbarLabelGap
+                MeridianIcon {
+                    id: glyph
+                    objectName: "toolbarGlyph"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    name: root.iconName
+                    iconSize: MeridianIcon.Toolbar
+                    color: root.enabled ? Theme.colors.ink : Theme.colors.inkFaint
+                    rotation: nudger.angle
+                    transform: Translate { id: shift; x: nudger.xOffset; y: nudger.yOffset }
+                }
+                MeridianText {
+                    visible: root.showLabel
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    role: MeridianText.Caption
+                    text: root.text.replace("…", "")
+                    color: !root.enabled ? Theme.colors.inkFaint
+                         : face.hovered || face.down ? Theme.colors.ink : Theme.colors.inkMuted
+                }
             }
         }
         SequentialAnimation {
