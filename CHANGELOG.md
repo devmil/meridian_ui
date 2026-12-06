@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.2.2 - 2026-12-06
+
+**Fixed**
+
+- `MeridianPopover` (QML) opens above its trigger when there is no room
+  below it, grows from the edge next to the trigger and keeps a
+  `space-2` margin to the window, so a popover from a bottom toolbar stays
+  inside the window. `above` reports the chosen side.
+- `MeridianToolbarButton` (QML) centres its icon and label in the button
+  instead of letting the top padding push them up, and can leave the selected
+  fill to a shared `MeridianSelectionGlide`.
+- `MeridianSegmented` (QML) dims its segments when disabled.
+- `MeridianSettingsRow` (QML) takes `controlsWidth`, stacks its controls
+  under the label in a narrow row and dims the label when disabled.
+
 ## 2.2.1 - 2026-11-24
 
 **Changed**
