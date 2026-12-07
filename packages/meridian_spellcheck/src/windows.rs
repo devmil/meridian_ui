@@ -5,12 +5,13 @@ use std::collections::HashSet;
 use std::sync::Mutex;
 
 use windows::core::{HSTRING, PWSTR};
+use windows::Win32::Foundation::S_OK;
 use windows::Win32::Globalization::{
     GetUserDefaultLocaleName, ISpellChecker, ISpellCheckerFactory, SpellCheckerFactory,
 };
 use windows::Win32::System::Com::{
-    CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
-    CoTaskMemFree, CoUninitialize,
+    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER,
+    COINIT_APARTMENTTHREADED,
 };
 
 use crate::tokenizer::tokenize;
@@ -129,7 +130,11 @@ impl SpellChecker for WindowsSpellChecker {
             let Ok(errors) = (unsafe { checker.Check(&h) }) else {
                 continue;
             };
-            if unsafe { errors.Next() }.is_ok() {
+            // `Next` returns S_FALSE with no error when the word is spelled
+            // correctly; only a returned error marks it.
+            let mut error = None;
+            let hr = unsafe { errors.Next(&mut error) };
+            if hr == S_OK && error.is_some() {
                 misspellings.push(Misspelling {
                     start: token.utf16_start,
                     length: token.utf16_len,

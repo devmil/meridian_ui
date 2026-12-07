@@ -36,6 +36,14 @@ jobs:
         run: |
           cargo test --manifest-path packages/meridian_spellcheck/Cargo.toml
           cargo clippy --manifest-path packages/meridian_spellcheck/Cargo.toml --all-targets -- -D warnings
+      # Each platform backend compiles only for its own target; check them
+      # all so a Windows or macOS API change cannot land unbuilt.
+      - name: Check the Windows and macOS backends
+        run: |
+          rustup target add x86_64-pc-windows-gnu aarch64-apple-darwin
+          for target in x86_64-pc-windows-gnu aarch64-apple-darwin; do
+            RUSTFLAGS="-D warnings" cargo check --manifest-path packages/meridian_spellcheck/Cargo.toml --target "$target"
+          done
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 30

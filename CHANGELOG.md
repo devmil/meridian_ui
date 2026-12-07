@@ -4,6 +4,10 @@
 
 **Added**
 
+- `meridian_spellcheck::SpellCheckStatus` and `SpellChecker::status()`: whether
+  checking works and, on Linux, whether Enchant is missing or has no
+  dictionaries, plus the default dictionary and the installed ones, for an
+  app's spell-check settings and setup help.
 - `MeridianEmptyState.illustration` (QML `Component`, Flutter `Widget`): an
   app's own artwork in place of the icon, for its mascot in a scene that says
   what is true in a detail pane. `progress` still shows the spinner. The
@@ -15,6 +19,10 @@
 
 **Fixed**
 
+- `meridian_spellcheck` builds on Windows again: `IEnumSpellingError::Next`
+  takes its out-parameter (windows 0.62), and a word counts as misspelled only
+  when `Next` returns an error, not on `S_FALSE`. CI now checks the Windows and
+  macOS backends for their targets.
 - QML `MeridianTextMenu` builds its menu the first time it opens instead of
   with every text control. A menu's surface holds a `RectangularShadow`, whose
   internal `ShaderEffect` Qt never frees, so each destroyed
