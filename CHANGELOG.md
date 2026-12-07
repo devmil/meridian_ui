@@ -15,6 +15,10 @@
 
 **Fixed**
 
+- `meridian_spellcheck` builds on Windows again: `IEnumSpellingError::Next`
+  takes its out-parameter (windows 0.62), and a word counts as misspelled only
+  when `Next` returns an error, not on `S_FALSE`. CI now checks the Windows and
+  macOS backends for their targets.
 - QML `MeridianTextMenu` builds its menu the first time it opens instead of
   with every text control. A menu's surface holds a `RectangularShadow`, whose
   internal `ShaderEffect` Qt never frees, so each destroyed
