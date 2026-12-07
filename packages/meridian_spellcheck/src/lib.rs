@@ -7,7 +7,12 @@
 //! Every returned range uses **UTF-16 code-unit** offsets so it maps 1:1 to
 //! Qt/QML (`QString`, `TextInput`, `TextEdit`) and Dart/Flutter (`String`).
 
+mod languages;
 pub mod tokenizer;
+
+pub use languages::{
+    check_in_languages, ignore_in_languages, learn_in_languages, suggestions_in_languages,
+};
 
 #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
 mod fallback;

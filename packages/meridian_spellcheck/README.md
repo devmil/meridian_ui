@@ -22,6 +22,28 @@ Expose a `QObject` (e.g. via `qtbridge`) and assign it to `Theme.spellChecker`:
 - `learn(word, language)` — `checker.learn(&word, &language)`
 - `ignore(word, language)` — `checker.ignore(&word, &language)`
 
+## Several languages
+
+For people who write in more than one language, check against all of them:
+
+```rust
+use meridian_spellcheck::{check_in_languages, suggestions_in_languages};
+
+let langs = ["en_US", "de_DE"];
+let ranges = check_in_languages(&checker, text, &langs);
+let fixes = suggestions_in_languages(&checker, word, &langs);
+```
+
+- A range is reported only when every language flags it (ranges match when
+  they overlap), so mixed English and German text flags only real typos.
+- Suggestions take each language's best in turn, without repeats.
+- `learn_in_languages` and `ignore_in_languages` reach every language, so a
+  learned word stays known when the user later drops one of them.
+- An empty list uses the platform default (the empty language tag).
+
+Language tags are the backend's own (`languages()`): `en_US` with Enchant,
+`en` on macOS, `en-US` on Windows.
+
 ## Setup status
 
 `status()` returns a `SpellCheckStatus` for settings pages and setup help:

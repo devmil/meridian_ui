@@ -4,6 +4,11 @@
 
 **Added**
 
+- `meridian_spellcheck::check_in_languages`, `suggestions_in_languages`,
+  `learn_in_languages` and `ignore_in_languages`: check with several
+  dictionaries at once. A word is flagged only when every language rejects it,
+  suggestions from each language are merged, and learned or ignored words reach
+  every language.
 - `meridian_spellcheck::SpellCheckStatus` and `SpellChecker::status()`: whether
   checking works and, on Linux, whether Enchant is missing or has no
   dictionaries, plus the default dictionary and the installed ones, for an
