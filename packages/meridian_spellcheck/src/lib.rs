@@ -9,14 +9,14 @@
 
 pub mod tokenizer;
 
+#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+mod fallback;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "windows")]
 mod windows;
-#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
-mod fallback;
 
 use std::fmt::Write as _;
 
@@ -27,6 +27,23 @@ pub struct Misspelling {
     pub start: usize,
     /// Length in UTF-16 code units.
     pub length: usize,
+}
+
+/// Whether a spell checker can check, and why not, for settings and setup
+/// help. Never contains checked text.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SpellCheckStatus {
+    /// Checking works. `language` is the dictionary an empty language tag
+    /// selects, when the backend knows it; `languages` lists the installed ones.
+    Ready {
+        language: Option<String>,
+        languages: Vec<String>,
+    },
+    /// The platform's spell-check library could not be loaded (Linux:
+    /// `libenchant-2`), or the platform has no spell-check service.
+    BackendMissing,
+    /// The library loaded but reports no dictionaries.
+    NoDictionaries,
 }
 
 /// Platform spellcheck contract shared by QML and desktop bridges.
@@ -49,6 +66,19 @@ pub trait SpellChecker: Send + Sync {
 
     /// Lists available dictionary language tags.
     fn languages(&self) -> Vec<String>;
+
+    /// Whether checking works and, if not, why. Backends that cannot tell the
+    /// reasons apart report [`SpellCheckStatus::BackendMissing`].
+    fn status(&self) -> SpellCheckStatus {
+        if self.is_available() {
+            SpellCheckStatus::Ready {
+                language: None,
+                languages: self.languages(),
+            }
+        } else {
+            SpellCheckStatus::BackendMissing
+        }
+    }
 }
 
 /// Serializes misspelled ranges to the compact JSON array expected by
@@ -63,7 +93,11 @@ pub fn misspellings_to_json(ranges: &[Misspelling]) -> String {
         if idx > 0 {
             out.push(',');
         }
-        let _ = write!(out, "{{\"start\":{},\"length\":{}}}", range.start, range.length);
+        let _ = write!(
+            out,
+            "{{\"start\":{},\"length\":{}}}",
+            range.start, range.length
+        );
     }
     out.push(']');
     out
@@ -143,6 +177,10 @@ impl SpellChecker for PlatformSpellChecker {
     fn languages(&self) -> Vec<String> {
         self.inner.languages()
     }
+
+    fn status(&self) -> SpellCheckStatus {
+        self.inner.status()
+    }
 }
 
 #[cfg(test)]
@@ -154,8 +192,14 @@ mod tests {
         assert_eq!(misspellings_to_json(&[]), "[]");
         assert_eq!(
             misspellings_to_json(&[
-                Misspelling { start: 0, length: 4 },
-                Misspelling { start: 9, length: 5 },
+                Misspelling {
+                    start: 0,
+                    length: 4
+                },
+                Misspelling {
+                    start: 9,
+                    length: 5
+                },
             ]),
             "[{\"start\":0,\"length\":4},{\"start\":9,\"length\":5}]"
         );
@@ -168,5 +212,10 @@ mod tests {
         let _langs = checker.languages();
         let _res = checker.check("Hello world xyzzyplugh", "");
         let _sug = checker.suggestions("helo", "");
+        // The status agrees with availability.
+        assert_eq!(
+            matches!(checker.status(), SpellCheckStatus::Ready { .. }),
+            checker.is_available()
+        );
     }
 }

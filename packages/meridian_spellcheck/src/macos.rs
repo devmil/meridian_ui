@@ -4,7 +4,7 @@
 //! `objc_msgSend`) with typed function-pointer casts (ABI-safe on both Apple
 //! Silicon and x86_64) and an autorelease pool per call.
 
-use std::ffi::{CStr, c_char, c_void};
+use std::ffi::{c_char, c_void, CStr};
 use std::sync::Mutex;
 
 use crate::tokenizer::tokenize;

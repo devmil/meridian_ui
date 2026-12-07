@@ -5,11 +5,11 @@
 //! `is_available() == false` and all operations become safe no-ops.
 
 use std::collections::HashMap;
-use std::ffi::{CStr, CString, c_char, c_int, c_void};
+use std::ffi::{c_char, c_int, c_void, CStr, CString};
 use std::sync::Mutex;
 
 use crate::tokenizer::tokenize;
-use crate::{Misspelling, SpellChecker};
+use crate::{Misspelling, SpellCheckStatus, SpellChecker};
 
 #[repr(C)]
 struct EnchantBroker {
@@ -35,16 +35,10 @@ type BrokerRequestDictFn =
     unsafe extern "C" fn(*mut EnchantBroker, *const c_char) -> *mut EnchantDict;
 type BrokerFreeDictFn = unsafe extern "C" fn(*mut EnchantBroker, *mut EnchantDict);
 type BrokerDictExistsFn = unsafe extern "C" fn(*mut EnchantBroker, *const c_char) -> c_int;
-type BrokerListDictsFn =
-    unsafe extern "C" fn(*mut EnchantBroker, DictDescribeFn, *mut c_void);
-type DictCheckFn =
-    unsafe extern "C" fn(*mut EnchantDict, *const c_char, isize) -> c_int;
-type DictSuggestFn = unsafe extern "C" fn(
-    *mut EnchantDict,
-    *const c_char,
-    isize,
-    *mut usize,
-) -> *mut *mut c_char;
+type BrokerListDictsFn = unsafe extern "C" fn(*mut EnchantBroker, DictDescribeFn, *mut c_void);
+type DictCheckFn = unsafe extern "C" fn(*mut EnchantDict, *const c_char, isize) -> c_int;
+type DictSuggestFn =
+    unsafe extern "C" fn(*mut EnchantDict, *const c_char, isize, *mut usize) -> *mut *mut c_char;
 type DictFreeStringListFn = unsafe extern "C" fn(*mut EnchantDict, *mut *mut c_char);
 type DictAddFn = unsafe extern "C" fn(*mut EnchantDict, *const c_char, isize);
 type DictAddToSessionFn = unsafe extern "C" fn(*mut EnchantDict, *const c_char, isize);
@@ -189,11 +183,11 @@ fn detect_system_locale_candidates() -> Vec<String> {
 }
 
 impl EnchantState {
-    fn init() -> Option<Self> {
-        let api = EnchantApi::load()?;
+    fn init() -> Result<Self, SpellCheckStatus> {
+        let api = EnchantApi::load().ok_or(SpellCheckStatus::BackendMissing)?;
         let broker = unsafe { (api.broker_init)() };
         if broker.is_null() {
-            return None;
+            return Err(SpellCheckStatus::BackendMissing);
         }
         let mut available_languages = Vec::new();
         unsafe {
@@ -205,7 +199,7 @@ impl EnchantState {
         }
         if available_languages.is_empty() {
             unsafe { (api.broker_free)(broker) };
-            return None;
+            return Err(SpellCheckStatus::NoDictionaries);
         }
         available_languages.sort();
 
@@ -222,7 +216,7 @@ impl EnchantState {
             default_language = available_languages.first().cloned();
         }
 
-        Some(Self {
+        Ok(Self {
             api,
             broker,
             dicts: HashMap::new(),
@@ -268,15 +262,19 @@ impl EnchantState {
 pub struct LinuxSpellChecker {
     state: Mutex<Option<EnchantState>>,
     available: bool,
+    failure: Option<SpellCheckStatus>,
 }
 
 impl LinuxSpellChecker {
     pub fn new() -> Self {
-        let state = EnchantState::init();
-        let available = state.is_some();
+        let (state, failure) = match EnchantState::init() {
+            Ok(state) => (Some(state), None),
+            Err(failure) => (None, Some(failure)),
+        };
         Self {
+            available: state.is_some(),
             state: Mutex::new(state),
-            available,
+            failure,
         }
     }
 }
@@ -302,9 +300,8 @@ impl SpellChecker for LinuxSpellChecker {
             if len == 0 {
                 continue;
             }
-            let rc = unsafe {
-                (state.api.dict_check)(dict, token.word.as_ptr().cast::<c_char>(), len)
-            };
+            let rc =
+                unsafe { (state.api.dict_check)(dict, token.word.as_ptr().cast::<c_char>(), len) };
             if rc > 0 {
                 misspellings.push(Misspelling {
                     start: token.utf16_start,
@@ -401,5 +398,22 @@ impl SpellChecker for LinuxSpellChecker {
         guard
             .as_ref()
             .map_or_else(Vec::new, |state| state.available_languages.clone())
+    }
+
+    fn status(&self) -> SpellCheckStatus {
+        if let Some(failure) = &self.failure {
+            return failure.clone();
+        }
+        let Ok(guard) = self.state.lock() else {
+            return SpellCheckStatus::BackendMissing;
+        };
+        guard
+            .as_ref()
+            .map_or(SpellCheckStatus::BackendMissing, |state| {
+                SpellCheckStatus::Ready {
+                    language: state.default_language.clone(),
+                    languages: state.available_languages.clone(),
+                }
+            })
     }
 }

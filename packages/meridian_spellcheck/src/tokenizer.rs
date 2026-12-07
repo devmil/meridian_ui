@@ -73,7 +73,11 @@ pub fn tokenize(text: &str) -> Vec<Token<'_>> {
                 } else if is_internal_joiner(c) {
                     // Only include apostrophe/hyphen if immediately followed by a letter.
                     let next_byte = idx + c.len_utf8();
-                    if text[next_byte..].chars().next().is_some_and(char::is_alphabetic) {
+                    if text[next_byte..]
+                        .chars()
+                        .next()
+                        .is_some_and(char::is_alphabetic)
+                    {
                         word_byte_end = next_byte;
                         utf16_pos += c.len_utf16();
                         word_utf16_end = utf16_pos;

@@ -4,6 +4,10 @@
 
 **Added**
 
+- `meridian_spellcheck::SpellCheckStatus` and `SpellChecker::status()`: whether
+  checking works and, on Linux, whether Enchant is missing or has no
+  dictionaries, plus the default dictionary and the installed ones, for an
+  app's spell-check settings and setup help.
 - `MeridianEmptyState.illustration` (QML `Component`, Flutter `Widget`): an
   app's own artwork in place of the icon, for its mascot in a scene that says
   what is true in a detail pane. `progress` still shows the spinner. The
