@@ -493,6 +493,15 @@ MeridianGround {
                         onActivated: v => value = v
                     }
                 }
+                Section {
+                    title: "Selectable text"
+                    MeridianSelectableText {
+                        width: Math.min(420, parent.width)
+                        role: MeridianText.Heading
+                        text: "Fix the login redirect after a session expires"
+                    }
+                    MeridianSelectableText { role: MeridianText.CodeSm; text: "8660cbd549" }
+                }
 
                 Section {
                     title: "Chips"
