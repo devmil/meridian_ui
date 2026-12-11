@@ -607,6 +607,35 @@ TestCase {
         MeridianSelectableText { width: 260; text: "8660cbd549" }
     }
 
+    Component {
+        id: roleSelectableComponent
+        MeridianSelectableText { width: 260; text: "Fix the login redirect" }
+    }
+    Component {
+        id: roleTextComponent
+        MeridianText { width: 260; text: "Fix the login redirect" }
+    }
+
+    // Selectable text keeps every type role's font and line height.
+    function test_selectable_text_takes_every_role() {
+        const roles = [MeridianText.Display, MeridianText.Title, MeridianText.Heading, MeridianText.Body,
+                       MeridianText.BodyStrong, MeridianText.Label, MeridianText.Caption, MeridianText.Overline,
+                       MeridianText.Code, MeridianText.CodeSm, MeridianText.Reading]
+        const selectable = createTemporaryObject(roleSelectableComponent, testCase)
+        const plain = createTemporaryObject(roleTextComponent, testCase)
+        for (const role of roles) {
+            selectable.role = role
+            plain.role = role
+            compare(selectable.font.pixelSize, plain.font.pixelSize, "size of role " + role)
+            compare(selectable.font.weight, plain.font.weight, "weight of role " + role)
+            compare(selectable.font.family, plain.font.family, "family of role " + role)
+            compare(selectable.roleLineHeight, plain.roleLineHeight, "line height of role " + role)
+        }
+        selectable.role = MeridianText.Heading
+        selectable.selectAll()
+        compare(selectable.selectedText, "Fix the login redirect")
+    }
+
     function textMenuOf(item) {
         for (let i = 0; i < item.children.length; ++i)
             if (item.children[i].actions !== undefined && item.children[i].openAtCursor !== undefined)

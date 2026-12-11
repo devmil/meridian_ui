@@ -4,6 +4,10 @@
 
 **Added**
 
+- `MeridianSelectableText` (QML) takes every `MeridianText` role, from
+  `Display` to `Reading`, so content shown as a heading (a commit subject,
+  a document title) can be selected and copied in its own type. Before, it
+  fell back to `Body` for the heading roles.
 - `meridian_spellcheck::check_in_languages`, `suggestions_in_languages`,
   `learn_in_languages` and `ignore_in_languages`: check with several
   dictionaries at once. A word is flagged only when every language rejects it,
