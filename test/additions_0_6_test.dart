@@ -542,6 +542,33 @@ void main() {
     expect(taps, 0);
   });
 
+  testWidgets('a busy overlay wraps a long message and shows its detail', (
+    tester,
+  ) async {
+    const long =
+        'Merging origin/main into feature/a-very-long-branch-name-that-needs-'
+        'more-than-one-line…';
+    await tester.pumpWidget(
+      host(
+        const SizedBox(
+          width: 800,
+          height: 300,
+          child: MeridianBusyOverlay(
+            message: long,
+            detail: 'Running for 12 seconds',
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Running for 12 seconds'), findsOneWidget);
+    final card = tester.getSize(find.byType(DecoratedBox).last);
+    expect(card.width, lessThanOrEqualTo(MeridianLayout.busyOverlayMaxWidth));
+    final message = tester.getSize(find.text(long));
+    final detail = tester.getSize(find.text('Running for 12 seconds'));
+    expect(message.height, greaterThan(detail.height));
+  });
+
   group('MeridianCalendar', () {
     final first = DateTime(2026, 1, 1);
     final last = DateTime(2026, 12, 31);
