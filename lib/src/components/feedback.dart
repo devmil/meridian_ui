@@ -1443,10 +1443,20 @@ class _MeridianSkeletonState extends State<MeridianSkeleton>
 /// Prefer a button's `loading` state; use this only when the whole surface
 /// must wait.
 class MeridianBusyOverlay extends StatelessWidget {
-  const MeridianBusyOverlay({super.key, this.message, this.action});
+  const MeridianBusyOverlay({
+    super.key,
+    this.message,
+    this.detail,
+    this.action,
+  });
 
-  /// What is happening ("Verifying…"), announced when it appears.
+  /// What is happening ("Verifying…"), announced when it appears. A long
+  /// message wraps (up to three lines) within `busyOverlayMaxWidth`.
   final String? message;
+
+  /// A quieter second line under the message: the operation's subject or
+  /// how long it has run ("Running for 12 seconds").
+  final String? detail;
 
   /// The one thing the user can still do, such as cancelling.
   final Widget? action;
@@ -1477,48 +1487,71 @@ class MeridianBusyOverlay extends StatelessWidget {
             Center(
               child: Padding(
                 padding: const EdgeInsets.all(MeridianSpace.space5),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colors.raised,
-                    borderRadius: BorderRadius.circular(meridian.radius.xl),
-                    boxShadow: meridian.shadows.shadowFloat,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: MeridianLayout.busyOverlayMaxWidth,
                   ),
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      start: MeridianSpace.space6,
-                      end: action == null
-                          ? MeridianSpace.space6
-                          : MeridianSpace.space3,
-                      top: action == null
-                          ? MeridianSpace.space5
-                          : MeridianSpace.space3,
-                      bottom: action == null
-                          ? MeridianSpace.space5
-                          : MeridianSpace.space3,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.raised,
+                      borderRadius: BorderRadius.circular(meridian.radius.xl),
+                      boxShadow: meridian.shadows.shadowFloat,
                     ),
-                    child: MeridianTextScope(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          MeridianSpinner(
-                            size: meridian.density.iconSize,
-                            color: colors.accent,
-                            delayed: false,
-                          ),
-                          if (message case final text?) ...[
-                            const SizedBox(width: MeridianSpace.space4),
-                            Flexible(
-                              child: Text(
-                                text,
-                                style: meridian.text.bodyStrong,
-                              ),
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start: MeridianSpace.space6,
+                        end: action == null
+                            ? MeridianSpace.space6
+                            : MeridianSpace.space4,
+                        top: MeridianSpace.space5,
+                        bottom: MeridianSpace.space5,
+                      ),
+                      child: MeridianTextScope(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            MeridianSpinner(
+                              size: meridian.density.iconSize,
+                              color: colors.accent,
+                              delayed: false,
                             ),
+                            if (message != null || detail != null) ...[
+                              const SizedBox(width: MeridianSpace.space4),
+                              Flexible(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (message case final text?)
+                                      Text(
+                                        text,
+                                        maxLines: 3,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: meridian.text.bodyStrong,
+                                      ),
+                                    if (detail case final text?) ...[
+                                      const SizedBox(
+                                        height: MeridianSpace.space1,
+                                      ),
+                                      Text(
+                                        text,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: meridian.text.caption.copyWith(
+                                          color: colors.inkMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                            if (action != null) ...[
+                              const SizedBox(width: MeridianSpace.space4),
+                              action,
+                            ],
                           ],
-                          if (action != null) ...[
-                            const SizedBox(width: MeridianSpace.space4),
-                            action,
-                          ],
-                        ],
+                        ),
                       ),
                     ),
                   ),

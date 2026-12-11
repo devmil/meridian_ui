@@ -434,6 +434,7 @@ MeridianGround {
                         MeridianBusyOverlay {
                             anchors.fill: parent
                             message: "Merging…"
+                            detail: "Running for 12 seconds"
                             MeridianButton { text: "Cancel"; variant: MeridianButton.Quiet }
                         }
                     }

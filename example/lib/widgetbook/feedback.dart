@@ -388,6 +388,11 @@ WidgetbookFolder feedbackFolder() => WidgetbookFolder(
               initialValue: true,
             );
             final message = context.optionalText('Message', 'Verifying…');
+            final detail = context.optionalText(
+              'Detail',
+              'Running for 12 seconds',
+              on: false,
+            );
             final cancel = context.knobs.boolean(
               label: 'Cancel action',
               initialValue: false,
@@ -412,6 +417,7 @@ WidgetbookFolder feedbackFolder() => WidgetbookFolder(
                       Positioned.fill(
                         child: MeridianBusyOverlay(
                           message: message,
+                          detail: detail,
                           action: cancel
                               ? const MeridianButton(
                                   label: 'Cancel',

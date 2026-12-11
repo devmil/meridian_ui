@@ -17,6 +17,44 @@ Item {
         }
     }
     Component {
+        id: panelOverPageComponent
+        Item {
+            width: 400
+            height: 300
+            property int clicks: 0
+            property int wheels: 0
+            property alias panel: floating
+            property alias disabledButton: disabled
+            MouseArea {
+                anchors.fill: parent
+                onClicked: parent.clicks++
+                onWheel: wheel => parent.wheels++
+            }
+            MeridianPanel {
+                id: floating
+                title: "Logbook"
+                width: 300
+                MeridianButton { id: disabled; text: "Dismiss all"; enabled: false }
+                Item { width: 280; height: 120 }
+            }
+        }
+    }
+    Component {
+        id: busyDetailComponent
+        Item {
+            width: 600
+            height: 300
+            property alias overlay: overlay
+            MeridianBusyOverlay {
+                id: overlay
+                anchors.fill: parent
+                message: "Merging origin/main into feature/a-very-long-branch-name-that-needs-more-than-one-line…"
+                detail: "Running for 12 seconds"
+                MeridianButton { text: "Cancel"; variant: MeridianButton.Quiet }
+            }
+        }
+    }
+    Component {
         id: busyComponent
         Item {
             anchors.fill: parent
@@ -136,6 +174,36 @@ Item {
             panel.shown = false
             tryCompare(hidden, "count", 1)
             compare(panel.opacity, 0)
+        }
+
+        function test_panel_keeps_presses_and_wheel_off_the_page_beneath() {
+            const page = createTemporaryObject(panelOverPageComponent, host)
+            tryCompare(page.panel, "opacity", 1)
+            // A disabled control, the header and the padding all belong to the panel.
+            mouseClick(page.disabledButton)
+            mouseClick(page.panel, page.panel.width / 2, page.panel.headerHeight / 2)
+            mouseClick(page.panel, 4, page.panel.height - 4)
+            compare(page.clicks, 0)
+            mouseWheel(page.panel, 10, page.panel.height - 10, 0, -120)
+            compare(page.wheels, 0)
+            // Beside the panel the page still takes input.
+            mouseClick(page, page.width - 10, page.height - 10)
+            compare(page.clicks, 1)
+        }
+
+        function test_busy_overlay_wraps_its_message_and_shows_a_detail_line() {
+            const page = createTemporaryObject(busyDetailComponent, host)
+            const content = findChild(page.overlay, "busyOverlayContent")
+            tryCompare(content, "opacity", 1, Motion.spinnerDelay + Motion.quick + 500)
+            const message = findChild(page.overlay, "busyOverlayMessage")
+            const detail = findChild(page.overlay, "busyOverlayDetail")
+            verify(message.lineCount > 1, "the long message wraps")
+            verify(!message.truncated)
+            verify(detail.visible)
+            compare(detail.text, "Running for 12 seconds")
+            verify(message.width <= Metrics.busyOverlayMaxWidth)
+            page.overlay.detail = ""
+            verify(!detail.visible)
         }
 
         function test_popover_opens_below_or_above_and_stays_in_the_window() {

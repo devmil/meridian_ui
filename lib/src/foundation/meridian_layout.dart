@@ -147,6 +147,9 @@ abstract final class MeridianLayout {
   static const double dialogWorkflowWidth = 760;
   static const double dialogMaxWidth = 560;
   static const double toastWidth = 360;
+
+  /// The widest a busy overlay's card grows: a longer message wraps.
+  static const double busyOverlayMaxWidth = 440;
   static const double sheetMaxWidth = 560;
   static const double sheetHandleWidth = 36;
   static const double sheetHandleHeight = 4;

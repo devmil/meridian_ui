@@ -4,6 +4,11 @@
 
 **Added**
 
+- `MeridianBusyOverlay.detail` (QML and Flutter): a quieter second line under
+  the message, for the operation's subject or how long it has run. The card
+  now grows to the new `busyOverlayMaxWidth` layout constant (440) and wraps a
+  long message to three lines instead of eliding it.
+
 - `MeridianSelectableText` (QML) takes every `MeridianText` role, from
   `Display` to `Reading`, so content shown as a heading (a commit subject,
   a document title) can be selected and copied in its own type. Before, it
@@ -27,6 +32,10 @@
   a view that moves its content sideways its own way scrolls with it.
 
 **Fixed**
+
+- QML `MeridianPanel` takes every press, hover and wheel event on its card
+  that its content leaves. A click on its padding, header or a disabled
+  control used to reach the page beneath the panel.
 
 - `meridian_spellcheck` builds on Windows again: `IEnumSpellingError::Next`
   takes its out-parameter (windows 0.62), and a word counts as misspelled only
