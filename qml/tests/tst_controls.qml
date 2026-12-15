@@ -616,6 +616,61 @@ TestCase {
         MeridianText { width: 260; text: "Fix the login redirect" }
     }
 
+    Component {
+        id: emptyLabelsComponent
+        Column {
+            property bool counted: false
+            readonly property alias bound: bound
+            readonly property alias literal: literal
+            readonly property alias unset: unset
+            readonly property alias reference: reference
+            MeridianText { id: bound; text: parent.counted ? "12" : "" }
+            MeridianText { id: literal; text: "" }
+            MeridianText { id: unset }
+            // A plain Text set up like a Body MeridianText: what an empty label measured before.
+            Text {
+                id: reference
+                font: Theme.type.body
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Theme.type.bodyLineHeight
+                textFormat: Text.PlainText
+            }
+        }
+    }
+
+    // MeridianText starts from an invisible placeholder (so that Qt stops observing the
+    // viewport for it); an empty label still reads, measures and draws as empty.
+    function test_empty_text_reads_and_measures_as_empty() {
+        const labels = createTemporaryObject(emptyLabelsComponent, testCase)
+        compare(labels.bound.text, "")
+        compare(labels.literal.text, "")
+        compare(labels.bound.implicitWidth, 0)
+        compare(labels.literal.implicitWidth, 0)
+        compare(labels.bound.implicitHeight, labels.reference.implicitHeight)
+        compare(labels.literal.implicitHeight, labels.reference.implicitHeight)
+        // A label that never sets text keeps the placeholder, which takes no width.
+        compare(labels.unset.text, "\u200B")
+        compare(labels.unset.implicitWidth, 0)
+        compare(labels.unset.implicitHeight, labels.reference.implicitHeight)
+        labels.counted = true
+        compare(labels.bound.text, "12")
+        verify(labels.bound.implicitWidth > 0)
+        labels.counted = false
+        compare(labels.bound.implicitWidth, 0)
+    }
+
+    Component {
+        id: swapTextComponent
+        MeridianSwapText { text: "" }
+    }
+
+    // The swap's leaving text is empty, not the placeholder, until something leaves.
+    function test_swap_text_leaving_starts_empty() {
+        const swap = createTemporaryObject(swapTextComponent, testCase)
+        for (let i = 0; i < swap.children.length; ++i)
+            compare(swap.children[i].text, "")
+    }
+
     // Selectable text keeps every type role's font and line height.
     function test_selectable_text_takes_every_role() {
         const roles = [MeridianText.Display, MeridianText.Title, MeridianText.Heading, MeridianText.Body,

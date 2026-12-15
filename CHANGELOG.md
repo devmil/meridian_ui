@@ -33,6 +33,17 @@
 
 **Fixed**
 
+- QML `MeridianText` no longer slows every resize and scroll of the views
+  around an empty label. Qt's `Text` keeps observing the viewport until its
+  text first changes, so a label that started empty (a hidden count, a
+  `MeridianSwapText`'s leaving text, a blank line number) made Qt walk every
+  ancestor's whole subtree and repaint the label on each move and resize.
+  `MeridianText` now starts from a zero-width space, so its first value,
+  empty included, ends the observation. Always set `text`, even to `""`: a
+  label that never does keeps the invisible placeholder. In GitLama this
+  removed all 414 observers of the History view and cut the GUI-thread time
+  of an interactive resize by about 40%.
+
 - QML `MeridianPanel` takes every press, hover and wheel event on its card
   that its content leaves. A click on its padding, header or a disabled
   control used to reach the page beneath the panel.
