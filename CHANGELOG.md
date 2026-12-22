@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+**Fixed**
+
+- `MeridianSpellCheck` (QML): lazy-load its underline `Canvas` behind a `Loader`
+  active only when spellchecking is active and at least one misspelling is
+  present, so disabled or clean text fields (such as search inputs) no longer
+  allocate, clip, and repaint an empty `Canvas` on every resize step.
+
 **Added**
 
 - `MeridianBusyOverlay.detail` (QML and Flutter): a quieter second line under
