@@ -305,5 +305,25 @@ Item {
             compare(editor.spell.misspellings.length, 1)
             compare(editor.spell.misspellings[0].word, "wrld")
         }
+
+        function test_underline_canvas_mounts_only_with_misspellings() {
+            Theme.spellChecker = fakeChecker
+            const field = createTemporaryObject(fieldComponent, host, { text: "hello world" })
+            const loader = findChild(field.spellCheckHelper, "meridian-spellcheck-underline-loader")
+            verify(loader !== null)
+            compare(loader.active, false)
+            compare(findChild(field.spellCheckHelper, "meridian-spellcheck-underline-canvas"), null)
+
+            field.text = "helo world"
+            field.spellCheckHelper.recheckNow()
+            compare(loader.active, true)
+            verify(findChild(field.spellCheckHelper, "meridian-spellcheck-underline-canvas") !== null)
+
+            field.text = "hello world"
+            field.spellCheckHelper.recheckNow()
+            compare(loader.active, false)
+            compare(loader.item, null)
+            tryVerify(() => findChild(field.spellCheckHelper, "meridian-spellcheck-underline-canvas") === null, 500)
+        }
     }
 }
