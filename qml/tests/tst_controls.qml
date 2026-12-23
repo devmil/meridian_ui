@@ -812,5 +812,60 @@ TestCase {
         tryVerify(() => Math.abs(button._spin - Math.round(button._spin)) < 0.001, 3000, "end " + button._spin)
     }
 
+    Component {
+        id: tabsComponent
+        MeridianTabs {
+            tabs: [
+                { label: "Overview" },
+                { label: "Details" },
+                { label: "Disabled", enabled: false },
+                { label: "Network" }
+            ]
+            onActivated: index => currentIndex = index
+        }
+    }
+
+    function test_tabs_focus_ring_shows_for_keyboard_only() {
+        const tabs = createTemporaryObject(tabsComponent, host)
+        waitForRendering(tabs)
+
+        function activeRing() {
+            const active = tabs._activeItem
+            verify(active !== null)
+            for (let i = 0; i < active.children.length; ++i) {
+                const child = active.children[i]
+                if (child.hasOwnProperty("targetRadius") && child.hasOwnProperty("shown"))
+                    return child
+            }
+            return null
+        }
+
+        // Pointer tap activates the tab without painting the keyboard focus ring.
+        const secondTab = tabs.contentItem.children[0].children[1]
+        mouseClick(secondTab)
+        compare(tabs.currentIndex, 1)
+        verify(tabs.activeFocus)
+        const ringAfterClick = activeRing()
+        verify(ringAfterClick !== null)
+        verify(!ringAfterClick.visible, "pointer tap must not show focus ring")
+
+        // Arrow navigation from a pointer-focused tab shows the ring and skips disabled tabs.
+        keyClick(Qt.Key_Right)
+        compare(tabs.currentIndex, 3)
+        verify(activeRing().visible, "keyboard navigation shows focus ring")
+
+        // A subsequent pointer tap hides the ring again.
+        const firstTab = tabs.contentItem.children[0].children[0]
+        mouseClick(firstTab)
+        compare(tabs.currentIndex, 0)
+        verify(!activeRing().visible, "pointer tap after keyboard navigation hides focus ring")
+
+        // Tabbing into the control paints the keyboard focus ring.
+        host.forceActiveFocus()
+        tabs.forceActiveFocus(Qt.TabFocusReason)
+        verify(tabs.visualFocus)
+        verify(activeRing().visible, "Tab focus shows focus ring")
+    }
+
 }
 }

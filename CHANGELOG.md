@@ -4,6 +4,10 @@
 
 **Fixed**
 
+- `MeridianTabs` (QML): only show `MeridianFocusRing` for keyboard focus (Tab
+  or arrow-key navigation), never on pointer taps. Previously `_pointerFocus`
+  was never set on tap, so clicking a tab painted the keyboard focus ring around
+  the selected tab.
 - `MeridianSpellCheck` (QML): lazy-load its underline `Canvas` behind a `Loader`
   active only when spellchecking is active and at least one misspelling is
   present, so disabled or clean text fields (such as search inputs) no longer
